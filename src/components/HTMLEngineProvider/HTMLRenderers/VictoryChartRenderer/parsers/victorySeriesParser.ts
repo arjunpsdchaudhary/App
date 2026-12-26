@@ -4,7 +4,7 @@ import getChartPointMetadataKey from '@components/HTMLEngineProvider/HTMLRendere
 import getYKey from '@components/HTMLEngineProvider/HTMLRenderers/VictoryChartRenderer/utils/getYKey';
 import {parseAttributeAsStringArray} from '@components/HTMLEngineProvider/HTMLRenderers/VictoryChartRenderer/utils/parseAttribute';
 import parseRawChartData from '@components/HTMLEngineProvider/HTMLRenderers/VictoryChartRenderer/utils/parseRawChartData';
-import resolveCategoryIndex from '@components/HTMLEngineProvider/HTMLRenderers/VictoryChartRenderer/utils/resolveCategoryIndex';
+import resolveCategoryIndex, {resolveCategoryLabel} from '@components/HTMLEngineProvider/HTMLRenderers/VictoryChartRenderer/utils/resolveCategoryIndex';
 
 import type {TNode} from '@native-html/render';
 import type {SkTypeface} from 'react-native-skia';
@@ -23,12 +23,18 @@ function parseVictorySeriesNode(tnode: TNode, typeface: SkTypeface | null, rootP
     const labels = parseAttributeAsStringArray(tnode.attributes.labels);
 
     for (const [index, point] of points.entries()) {
+        // In horizontal mode, map string categories to their numeric category index so tickValues
+        // (which expects numeric indices) can be properly mapped via tickFormat; numeric x values
+        // are already usable as-is.
+        const x = isHorizontal && typeof point.x === 'string' ? String(resolveCategoryIndex(categories, point.x)) : point.x;
+        const y = point.y;
         const metadata: ChartPointMetadata = {};
         const fallbackLabel = labels?.at(index);
-        if (point.label) {
-            metadata.label = point.label;
-        } else if (fallbackLabel) {
-            metadata.label = fallbackLabel;
+        const categoryIndex = typeof x === 'number' ? x : Number(x);
+        const categoryLabel = isHorizontal ? resolveCategoryLabel(categories, categoryIndex, typeof point.x === 'string' ? point.x : undefined) : undefined;
+        const label = point.label || fallbackLabel || categoryLabel;
+        if (label) {
+            metadata.label = label;
         }
         if (point.currency) {
             metadata.currency = point.currency;
@@ -39,15 +45,9 @@ function parseVictorySeriesNode(tnode: TNode, typeface: SkTypeface | null, rootP
         if (metadata.label || metadata.searchQuery) {
             pointMetadata[yKey] = {
                 ...pointMetadata[yKey],
-                [getChartPointMetadataKey(point.x)]: metadata,
+                [getChartPointMetadataKey(x)]: metadata,
             };
         }
-
-        // In horizontal mode, map string categories to their numeric category index so tickValues
-        // (which expects numeric indices) can be properly mapped via tickFormat; numeric x values
-        // are already usable as-is.
-        const x = isHorizontal && typeof point.x === 'string' ? String(resolveCategoryIndex(categories, point.x)) : point.x;
-        const y = point.y;
 
         const chartData: CartesianChartData = {[X_KEY]: x};
         chartData[yKey] = y;

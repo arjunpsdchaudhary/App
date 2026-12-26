@@ -27,4 +27,27 @@ function resolveCategoryIndex(categories: ProcessNodeResult['categories'], dataC
     );
 }
 
+/**
+ * Returns a full category label for a category index, preferring the original data category when
+ * the categories attribute only holds its truncated display label.
+ */
+function resolveCategoryLabel(categories: ProcessNodeResult['categories'], categoryIndex: number, dataCategory?: string): string | undefined {
+    if (!Number.isInteger(categoryIndex) || categoryIndex < 0) {
+        return undefined;
+    }
+    const category = categories?.at(categoryIndex);
+    if (!category) {
+        return undefined;
+    }
+    if (!dataCategory) {
+        return category;
+    }
+    const prefix = stripTruncationSuffix(category);
+    if (prefix !== category && dataCategory.startsWith(prefix)) {
+        return dataCategory;
+    }
+    return category;
+}
+
 export default resolveCategoryIndex;
+export {resolveCategoryLabel};

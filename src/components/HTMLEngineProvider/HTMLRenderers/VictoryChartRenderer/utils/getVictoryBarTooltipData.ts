@@ -2,8 +2,6 @@ import type {LocaleContextProps} from '@components/LocaleContextProvider';
 
 import {sanitizeCurrencyCode} from '@libs/CurrencyUtils';
 
-import CONST from '@src/CONST';
-
 type VictoryBarTooltipPoint = {
     label: string;
     value: number;
@@ -19,9 +17,16 @@ type VictoryBarTooltipData = {
 function formatVictoryBarTooltipAmount(value: number, currency: string | undefined, numberFormat: LocaleContextProps['numberFormat']): string {
     const fractionDigits = Number.isInteger(value) ? 0 : 2;
 
+    if (!currency) {
+        return numberFormat(value, {
+            minimumFractionDigits: fractionDigits,
+            maximumFractionDigits: 2,
+        });
+    }
+
     return numberFormat(value, {
         style: 'currency',
-        currency: sanitizeCurrencyCode(currency ?? CONST.CURRENCY.USD),
+        currency: sanitizeCurrencyCode(currency),
         minimumFractionDigits: fractionDigits,
         maximumFractionDigits: 2,
     });
